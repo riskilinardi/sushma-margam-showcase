@@ -1,0 +1,472 @@
+html:has(.book) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Pages take the screen; the dock below holds only the controls. Its height
+   is fixed, so a page name that wraps onto two lines doesn't resize the
+   pages above it. */
+.book {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 1fr calc(5.75rem + env(safe-area-inset-bottom));
+  /* Without this the column grows to fit a long page name in the dock and
+     pushes the right edge of everything off screen. */
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--maroon-950);
+}
+
+/* A wide perspective keeps the turning page from ballooning towards the
+   viewer; scaling it with the viewport keeps phone and desktop alike.
+   Drags are handed to the page turner; only parts of a page that scroll
+   (the lyrics) take vertical swipes back. */
+.book-pages {
+  position: relative;
+  overflow: hidden;
+  perspective: 300vw;
+  touch-action: pinch-zoom;
+  /* Dragging is for turning pages, not selecting text. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.book-pages :is(input, textarea) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.leaf {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  transform-origin: left center;
+}
+
+.leaf[data-active],
+.leaf[data-role] {
+  visibility: visible;
+}
+
+.leaf[data-role="under"] {
+  z-index: 1;
+}
+
+.leaf[data-role="over"] {
+  z-index: 2;
+}
+
+.leaf-front,
+.leaf-back {
+  position: absolute;
+  inset: 0;
+}
+
+/* The 3D set-up only exists while a page is turning. iOS Safari won't
+   scroll inside a preserve-3d page, and a resting page doesn't need it. */
+.leaf[data-role] {
+  transform-style: preserve-3d;
+}
+
+.leaf[data-role] .leaf-front,
+.leaf[data-role] .leaf-back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.leaf:not([data-role]) .leaf-back {
+  display: none;
+}
+
+.leaf-front {
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    var(--maroon-800),
+    var(--maroon-950) 75%
+  );
+}
+
+/* Gold brocade woven into the silk, faint, and only towards the edges, like
+   the body of a saree around its border. The middle, where the words are,
+   stays plain. */
+.leaf-front::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("/silk.svg") center / 56px 72px;
+  opacity: 0.08;
+  mask-image: radial-gradient(
+    ellipse 75% 70% at 50% 50%,
+    transparent 50%,
+    #000 100%
+  );
+}
+
+/* The reverse of each page: plain silk inside the same gold frame. */
+.leaf-back {
+  transform: rotateY(180deg);
+  background:
+    radial-gradient(
+      ellipse at 30% 20%,
+      rgb(255 220 160 / 0.1),
+      transparent 60%
+    ),
+    repeating-linear-gradient(
+      115deg,
+      rgb(255 255 255 / 0.03) 0 2px,
+      transparent 2px 7px
+    ),
+    var(--maroon-800);
+}
+
+[data-overlay] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+[data-overlay="shade"],
+[data-overlay="back-shade"] {
+  background: #0c0203;
+}
+
+[data-overlay="sheen"] {
+  background: linear-gradient(
+    100deg,
+    transparent calc(var(--sheen, 0%) - 22%),
+    rgb(255 232 180 / 0.3) var(--sheen, 0%),
+    transparent calc(var(--sheen, 0%) + 22%)
+  );
+}
+
+[data-overlay="shadow"] {
+  background: linear-gradient(
+    to right,
+    rgb(0 0 0 / 0.8),
+    transparent var(--reach, 100%)
+  );
+}
+
+/* A page settles after it turns: its parts rise into place one after
+   another, the ornament draws outward, the programme thread runs down and
+   light glints across the title. Pages are held back while they turn. */
+.leaf[data-settle="pending"] .leaf-front [data-settle] {
+  opacity: 0;
+}
+
+.leaf[data-settle="play"] .leaf-front [data-settle] {
+  animation: settle-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--settle-index, 0) * 60ms + 120ms);
+}
+
+.leaf[data-settle="pending"] .leaf-front [data-line] {
+  scale: 0 1;
+}
+
+.leaf[data-settle="play"] .leaf-front [data-line] {
+  animation: draw-across 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s both;
+}
+
+.leaf[data-settle="pending"] .leaf-front [data-thread]::before {
+  scale: 1 0;
+}
+
+.leaf[data-settle="play"] .leaf-front [data-thread]::before {
+  animation: draw-down 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.1s both;
+}
+
+/* A piece's emblem is drawn in as if inked, every line at the same steady
+   pace, so the short strokes finish first. */
+.leaf[data-settle="pending"] .leaf-front .emblem {
+  opacity: 0;
+}
+
+.leaf[data-settle="play"] .leaf-front .emblem * {
+  stroke-dasharray: 130;
+  animation: ink 1.8s cubic-bezier(0.4, 0, 0.2, 1) 0.5s both;
+}
+
+/* The programme draws an emblem again for each piece pointed at, so there
+   it inks in sooner. */
+.leaf[data-settle="play"] .leaf-front .programme-emblem * {
+  animation-duration: 1.2s;
+  animation-delay: 0.1s;
+}
+
+.leaf[data-settle="play"] .leaf-front [data-glint] {
+  background-image:
+    linear-gradient(
+      110deg,
+      transparent 42%,
+      rgb(255 248 225 / 0.95) 50%,
+      transparent 58%
+    ),
+    var(--gilded);
+  background-size:
+    300% 100%,
+    100% 1lh;
+  background-repeat: no-repeat, repeat-y;
+  animation: glint 1.8s ease-in-out 0.35s both;
+}
+
+@keyframes settle-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@keyframes draw-across {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes draw-down {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes ink {
+  from {
+    stroke-dashoffset: 130;
+    fill-opacity: 0;
+  }
+}
+
+@keyframes glint {
+  from {
+    background-position:
+      100% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      0% 0,
+      0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaf[data-settle] .leaf-front * {
+    animation: none !important;
+  }
+}
+
+/* The parts of the book that scroll: lyrics, wishes and photos. Their edges
+   fade so content drifts in and out instead of being cut off. */
+.page-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(176 138 62 / 0.5) transparent;
+  mask-image: linear-gradient(
+    transparent,
+    #000 1.25rem,
+    #000 calc(100% - 2rem),
+    transparent
+  );
+}
+
+/* The contents rise from the bottom like a sheet pulled from under the book. */
+.contents-sheet[open] {
+  animation: sheet-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.contents-sheet::backdrop {
+  background: rgb(8 2 3 / 0.65);
+  animation: backdrop-in 0.4s ease;
+}
+
+@keyframes sheet-rise {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contents-sheet[open],
+  .contents-sheet::backdrop {
+    animation: none;
+  }
+}
+
+.fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.fx-screen {
+  position: fixed;
+  z-index: 52;
+}
+
+.fx-fill {
+  position: absolute;
+  inset: 0;
+}
+
+.lamp-glow {
+  isolation: isolate;
+}
+
+.lamp-glow::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 30%;
+  left: 50%;
+  width: min(150vmin, 900px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 196 100 / 0.35),
+    rgb(201 162 77 / 0.12) 45%,
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 1.4s ease 0.3s;
+  pointer-events: none;
+}
+
+[data-lit] .lamp-glow::before {
+  opacity: 1;
+}
+
+/* Before it is lit, a faint stage light falls on the lamp from above. */
+.lamp-spot {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 22% 62% at 50% 0%,
+    rgb(255 236 214 / 0.08),
+    transparent
+  );
+  transition: opacity 1.2s ease;
+}
+
+[data-lit] .lamp-spot {
+  opacity: 0;
+}
+
+/* On the way in from the lamp, the controls arrive after the cover. */
+.dock {
+  transition:
+    opacity 0.8s ease,
+    translate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.dock-progress {
+  transition: clip-path 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.book[data-arriving] .dock {
+  opacity: 0;
+  translate: 0 1.5rem;
+  transition: none;
+}
+
+/* Until the first page is turned, the cover's corner lifts now and then,
+   as a page does under a thumb: the top half of the square is the back of
+   the page folding over, the bottom half what lies beneath. */
+.page-curl {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 3.75rem;
+  aspect-ratio: 1;
+  pointer-events: none;
+  transform-origin: 100% 100%;
+  scale: 0;
+  background: linear-gradient(
+    to bottom right,
+    #a8664a,
+    #6e2a2a 32%,
+    var(--maroon-800) 47%,
+    rgb(176 138 62 / 0.85) 48.5% 50%,
+    var(--maroon-950) 50%
+  );
+  filter: drop-shadow(-3px -3px 5px rgb(0 0 0 / 0.5));
+  animation: page-curl 8s ease-in-out 3.5s 2;
+}
+
+@keyframes page-curl {
+  0%,
+  30%,
+  100% {
+    scale: 0;
+  }
+  10%,
+  18% {
+    scale: 1;
+  }
+}
+
+/* When the music starts, its name takes the place of the page count for a
+   few seconds, once the dock has risen into place after the lamp. */
+.music-credit {
+  animation: music-credit 7s ease 1s both;
+}
+
+.dock:has(.music-credit) .dock-count {
+  animation: music-credit-away 7s ease 1s both;
+}
+
+@keyframes music-credit {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  85% {
+    opacity: 1;
+  }
+}
+
+@keyframes music-credit-away {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  10%,
+  85% {
+    opacity: 0;
+  }
+}
+
+.lamp-hint {
+  animation: lamp-hint 3s ease-in-out infinite;
+}
+
+@keyframes lamp-hint {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp-hint,
+  .page-curl {
+    animation: none;
+  }
+}

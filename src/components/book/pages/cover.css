@@ -1,0 +1,280 @@
+/* The cover is lit by the lamp the reader has just lit: a warm glow that
+   breathes like a flame, fine rays behind her like a deity's prabhavali,
+   and a title in polished gold leaf. */
+
+.cover-glow {
+  animation: cover-candle 4.5s ease-in-out infinite;
+}
+
+/* The rays stay inside the halo, so outside it there is only the silk. */
+.cover-rays {
+  background: repeating-conic-gradient(
+    rgb(255 214 150 / 0.08) 0deg 0.5deg,
+    transparent 0.5deg 6deg
+  );
+  mask-image: radial-gradient(
+    closest-side,
+    transparent 22%,
+    #000 45%,
+    rgb(0 0 0 / 0.45) 78%,
+    transparent 97%
+  );
+  animation: cover-turn 360s linear infinite;
+}
+
+/* On a phone her name sits low inside the halo, so the halo and rays fade
+   out before they reach it. */
+@media (width < 64rem) {
+  .cover-halo {
+    mask-image: linear-gradient(#000 50%, transparent 82%);
+  }
+
+  .cover-rays {
+    mask-image:
+      radial-gradient(
+        closest-side,
+        transparent 22%,
+        #000 45%,
+        rgb(0 0 0 / 0.45) 78%,
+        transparent 97%
+      ),
+      linear-gradient(#000 50%, transparent 82%);
+    mask-composite: intersect;
+  }
+}
+
+.cover-title {
+  --gilded: linear-gradient(
+    180deg,
+    #ecd8a2 0%,
+    #d2ad62 30%,
+    #9a722e 52%,
+    #d8bb79 66%,
+    #6c4c1b 100%
+  );
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.5))
+    drop-shadow(0 0 22px rgb(255 190 110 / 0.2));
+}
+
+/* Gold leaf, with a band of light that can pass over it. Each letter
+   carries its own, so the light can reach them one after another. */
+.cover-letter {
+  display: inline-block;
+  background-image:
+    linear-gradient(
+      110deg,
+      transparent 40%,
+      rgb(255 250 230 / 0.9) 50%,
+      transparent 60%
+    ),
+    var(--gilded);
+  background-size:
+    300% 100%,
+    100% 100%;
+  background-position:
+    100% 0,
+    0 0;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Her figure, with only a soft glow from the halo behind her: Sushma
+   prefers to be lit gently. Her outstretched arm makes the photo wider on
+   one side: the line through her head and pendant runs 43% of the way
+   across, so the photo moves 7% of its width to bring that line to the
+   centre. */
+.cover-light {
+  translate: 7% 0;
+  filter: drop-shadow(0 0 20px rgb(255 190 110 / 0.12));
+}
+
+.cover-light img {
+  filter: saturate(1.02) contrast(1.04) brightness(0.95);
+}
+
+/* The cover's brocade (see book.css) comes in closer around her. */
+.leaf-front:has(.cover-title)::before {
+  opacity: 0.1;
+  mask-image: radial-gradient(
+    ellipse 70% 65% at 50% 42%,
+    transparent 40%,
+    #000 100%
+  );
+}
+
+/* The poster breathes: the halo swells a little and the title and her
+   figure drift against each other, slowly enough to feel rather than see. */
+.cover-aura {
+  transform-origin: 50% 33%;
+  animation: cover-breathe 9s ease-in-out infinite alternate;
+}
+
+.cover-near {
+  animation: cover-float 13s ease-in-out infinite alternate;
+}
+
+.cover-stage {
+  transform-origin: 50% 100%;
+  animation: cover-rise 11s ease-in-out infinite alternate;
+}
+
+/* The reveal, played when the cover settles after the lamp: the light
+   finds the title and its letters catch one by one, the halo blooms open,
+   the rays appear, she comes into focus, and then the details. After that
+   a glint crosses the gold now and then. */
+.leaf[data-settle="pending"] .cover-halo,
+.leaf[data-settle="pending"] .cover-rays,
+.leaf[data-settle="pending"] .cover-figure {
+  opacity: 0;
+}
+
+.leaf[data-settle="pending"] .cover-letter {
+  filter: brightness(0.35) saturate(0.6);
+}
+
+/* The glint's band crosses each letter in twice the time it waits for the
+   one before (4% of 9s against 0.18s), at a steady speed, so the letters'
+   bands line up into one band of light crossing the word. */
+.leaf[data-settle="play"] .cover-letter {
+  animation:
+    cover-ignite 1.1s ease-out calc(var(--i) * 0.13s + 0.35s) both,
+    cover-shine 9s linear calc(var(--i) * 0.18s + 4s) infinite;
+}
+
+.leaf[data-settle="play"] .cover-halo {
+  animation: cover-fade 0.8s ease-out both;
+}
+
+/* The halo's ring of dots is lit like lamps at an aarti: one after another,
+   clockwise from the top, each flaring as it catches. */
+.leaf[data-settle="pending"] .halo-dot {
+  opacity: 0;
+}
+
+.leaf[data-settle="play"] .halo-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: halo-dot 0.7s ease-out calc(var(--n) * 12ms + 0.45s) both;
+}
+
+.leaf[data-settle="play"] .cover-rays {
+  animation:
+    cover-fade 2.4s ease-out 0.3s both,
+    cover-turn 360s linear infinite;
+}
+
+.leaf[data-settle="play"] .cover-figure {
+  animation: cover-focus 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.25s both;
+}
+
+/* One selector stronger than the settle rule in book.css, which the stylesheets
+   load in no fixed order. */
+.leaf[data-settle="play"] .leaf-front .cover-details[data-settle] {
+  animation-delay: 1s;
+}
+
+@keyframes cover-candle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.84;
+  }
+  55% {
+    opacity: 0.97;
+  }
+  75% {
+    opacity: 0.88;
+  }
+}
+
+@keyframes cover-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes cover-ignite {
+  from {
+    filter: brightness(0.35) saturate(0.6);
+  }
+  35% {
+    filter: brightness(1.6) drop-shadow(0 0 0.15em rgb(255 200 120 / 0.8));
+  }
+  to {
+    filter: brightness(1) drop-shadow(0 0 0 rgb(255 200 120 / 0));
+  }
+}
+
+@keyframes cover-shine {
+  0% {
+    background-position:
+      100% 0,
+      0 0;
+  }
+  4%,
+  100% {
+    background-position:
+      0% 0,
+      0 0;
+  }
+}
+
+@keyframes halo-dot {
+  from {
+    opacity: 0;
+    scale: 2.8;
+    fill: #fff3d0;
+  }
+  25% {
+    opacity: 1;
+    scale: 2.2;
+    fill: #ffe2a8;
+  }
+}
+
+@keyframes cover-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cover-focus {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+    scale: 1.04;
+    translate: 0 14px;
+  }
+}
+
+@keyframes cover-breathe {
+  to {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes cover-float {
+  to {
+    transform: translateY(0.4cqh);
+  }
+}
+
+@keyframes cover-rise {
+  to {
+    transform: translateY(-0.6cqh) scale(1.012);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover-glow,
+  .cover-rays,
+  .cover-aura,
+  .cover-near,
+  .cover-stage {
+    animation: none !important;
+  }
+}

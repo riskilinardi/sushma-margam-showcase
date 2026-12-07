@@ -1,0 +1,186 @@
+/* A piece's page: her photo on its black studio background, fading into
+   that black below her, where the text sits. */
+.piece-photo {
+  --height: min(
+    calc(60cqh / var(--phone-height)),
+    calc(94cqw / (var(--phone-width) * var(--aspect)))
+  );
+  container-type: size;
+  mask-image: linear-gradient(#000 60%, transparent 70%);
+}
+
+/* The photo is placed on the stage rather than cropped to fill it: its
+   backdrop is black, so it can sit anywhere, its edges melting into the
+   page. Where she is in it comes with the photo (see piece-photos.ts). On a
+   phone, what of her should show fills the top of the page above the
+   words, as tall or as wide as it allows, centred under the stage light. */
+.piece-photo img {
+  position: absolute;
+  top: calc(3.5cqh + (60cqh - var(--phone-height) * var(--height)) / 2);
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: var(--height);
+  translate: calc(var(--phone-x) * -100%) calc(var(--phone-top) * -100%);
+  mask-image:
+    linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
+    linear-gradient(transparent, #000 5%, #000 93%, transparent);
+  mask-composite: intersect;
+}
+
+/* Where the stage light lands: a soft pool on the floor at her feet. Only
+   a wide screen shows her feet. */
+.piece-floor {
+  display: none;
+}
+
+/* A stage light from above: a soft warm cone falling on her. */
+.piece-light {
+  pointer-events: none;
+  mix-blend-mode: screen;
+  filter: blur(14px);
+  background:
+    radial-gradient(
+      ellipse 30% 55% at 50% -4%,
+      rgb(255 214 160 / 0.16),
+      transparent 70%
+    ),
+    conic-gradient(
+      from 180deg at 50% -6%,
+      transparent 164deg,
+      rgb(255 214 160 / 0.07) 174deg 186deg,
+      transparent 196deg
+    );
+}
+
+/* On a phone the words take the whole page but start beneath her, where
+   the photo has faded. Scrolled, they rise over her, and the stage behind
+   dims as they do (--read comes from Reading). */
+.piece-text {
+  position: absolute;
+  inset: 0;
+}
+
+.piece-text::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: calc(var(--read, 0) * 0.8);
+  pointer-events: none;
+}
+
+.piece-words {
+  padding: 66cqh 1rem 0;
+}
+
+@media (width >= 64rem) {
+  /* Her whole figure, as tall as the stage beside the words allows and no
+     wider than it, centred under the light. */
+  .piece-photo {
+    --height: min(
+      calc(86cqh / var(--figure-height)),
+      calc(90cqw / (var(--figure-width) * var(--aspect)))
+    );
+    right: 52%;
+    mask-image: linear-gradient(to right, #000 88%, transparent);
+  }
+
+  .piece-photo img {
+    top: 50%;
+    width: auto;
+    height: var(--height);
+    translate: calc(var(--figure-x) * -100%) calc(var(--figure-y) * -100%);
+  }
+
+  /* A photo that cuts her off at the foot runs off the foot of the page. */
+  .piece[data-cut] .piece-photo {
+    --height: min(
+      calc(93cqh / var(--figure-height)),
+      calc(90cqw / (var(--figure-width) * var(--aspect)))
+    );
+  }
+
+  .piece[data-cut] .piece-photo img {
+    top: auto;
+    bottom: 0;
+    translate: calc(var(--figure-x) * -100%) 0;
+  }
+
+  .piece-floor {
+    display: block;
+    position: absolute;
+    top: calc(50% + var(--figure-height) * var(--height) / 2);
+    left: 50%;
+    width: calc(var(--figure-width) * var(--aspect) * var(--height) * 1.15);
+    height: 10cqh;
+    translate: -50% -50%;
+    background: radial-gradient(
+      closest-side,
+      rgb(255 214 160 / 0.13),
+      transparent
+    );
+    mix-blend-mode: screen;
+    filter: blur(4px);
+  }
+
+  .piece-light {
+    right: 52%;
+  }
+
+  .piece-text {
+    inset: 2.5rem 8% 2.5rem 50%;
+  }
+
+  .piece-text::before {
+    content: none;
+  }
+
+  /* The words are centred beside her, but never start up under the
+     emblem in the corner. */
+  .piece-text .reading::before,
+  .piece-text .reading::after {
+    content: "";
+    flex: 1 0 0;
+  }
+
+  .piece-text .reading::before {
+    min-height: 5.5rem;
+  }
+
+  .piece-words {
+    padding: 0;
+  }
+}
+
+/* The stage lights come up as the page arrives: she comes in first, out of
+   the dark, then the words rise in after her. */
+.leaf[data-settle="pending"] .piece-photo,
+.leaf[data-settle="pending"] .piece-light {
+  opacity: 0;
+}
+
+.leaf[data-settle="play"] .piece-photo {
+  animation: piece-lights 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.leaf[data-settle="play"] .piece-light {
+  animation: piece-fade 1.2s ease-out 0.3s both;
+}
+
+@keyframes piece-lights {
+  from {
+    opacity: 0;
+    scale: 1.04;
+    filter: brightness(0.4);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+@keyframes piece-fade {
+  from {
+    opacity: 0;
+  }
+}

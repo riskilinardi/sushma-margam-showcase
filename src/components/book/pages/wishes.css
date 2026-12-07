@@ -1,0 +1,318 @@
+.wish-lamp {
+  fill: #ffe7b0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* While the page turns the arch waits unlit. Then a light climbs it from
+   both feet to the top and is gone, and each lamp catches as the light
+   reaches it, flaring as it does, like the ring of lamps on the cover. */
+.leaf[data-settle="pending"] .wish-lamp {
+  opacity: 0;
+}
+
+.leaf[data-settle="play"] .wish-lamp {
+  animation: wish-catch 0.8s ease-out calc(var(--height) * 1.6s + 0.5s) both;
+}
+
+/* A lamp lit while the page is open catches as the spark from its wish
+   lands (see fx/spark.ts). */
+.leaf[data-settle="play"] .wish-lamp[data-live] {
+  animation-delay: 1.3s;
+}
+
+.wish-climb {
+  stroke: #ffe7b0;
+  stroke-width: 0.7;
+  stroke-dasharray: 1;
+  opacity: 0;
+}
+
+/* It climbs for the first 60% of the time, 1.6s, then fades. */
+.leaf[data-settle="play"] .wish-climb {
+  animation: wish-climb 2.67s linear 0.5s both;
+}
+
+@keyframes wish-catch {
+  from {
+    opacity: 0;
+    scale: 3;
+    fill: #fff8e6;
+  }
+  25% {
+    opacity: 1;
+    scale: 2.2;
+  }
+}
+
+@keyframes wish-climb {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  60% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+/* Each wish is a card of dark silk, lit from above by its own flame. */
+.wish-card {
+  position: relative;
+  border: 1px solid rgb(176 138 62 / 0.3);
+  border-radius: 3px;
+  background:
+    radial-gradient(
+      90% 60% at 50% 0%,
+      rgb(255 196 120 / 0.13),
+      transparent 70%
+    ),
+    rgb(30 6 9 / 0.55);
+  box-shadow:
+    inset 0 0 0 4px rgb(43 10 13 / 0.5),
+    inset 0 0 0 5px rgb(176 138 62 / 0.12);
+}
+
+.wish-waiting {
+  position: relative;
+  border: 1px dashed rgb(176 138 62 / 0.35);
+  border-radius: 3px;
+}
+
+.wish-flame {
+  position: absolute;
+  top: -0.8rem;
+  left: 50%;
+  width: 1.125rem;
+  height: 1.5rem;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+}
+
+.wish-flame svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 0 6px rgb(255 190 100 / 0.8));
+}
+
+.wish-card[data-narrow] .wish-flame {
+  top: -0.65rem;
+  width: 0.95rem;
+  height: 1.25rem;
+}
+
+.wish-card[data-flicker] .wish-flame svg {
+  animation: wish-flicker var(--flicker) ease-in-out infinite alternate;
+}
+
+/* The cards rise in, newest first, and each flame catches after its card. */
+.leaf[data-settle="play"] .leaf-front .wish-card[data-settle] {
+  animation-delay: calc(var(--card, 0) * 90ms + 0.3s);
+}
+
+.leaf[data-settle="pending"] .wish-flame {
+  opacity: 0;
+}
+
+.leaf[data-settle="play"] .wish-flame {
+  animation: wish-flame-catch 0.7s ease-out calc(var(--card, 0) * 90ms + 0.65s)
+    both;
+}
+
+/* A wish that arrives while the page is open glows as it comes in. */
+.leaf[data-settle="play"] .leaf-front .wish-card[data-settle][data-new] {
+  animation:
+    settle-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both,
+    wish-new 2.6s ease-out both;
+}
+
+.leaf[data-settle="play"] .wish-card[data-new] .wish-flame {
+  animation-delay: 0.3s;
+}
+
+/* The spark from a new wish's flame to its lamp. */
+.wish-spark {
+  position: fixed;
+  top: -0.2rem;
+  left: -0.2rem;
+  z-index: 60;
+  width: 0.4rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff3d0;
+  box-shadow:
+    0 0 6px 2px rgb(255 214 150 / 0.9),
+    0 0 16px 6px rgb(255 180 90 / 0.45);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The buttons to write and to see them all stay at the foot, and the
+   cards fade out before they reach them as they scroll under. */
+.wish-pill {
+  padding: 0.8rem 1.25rem;
+  box-shadow:
+    0 0 0 6px rgb(30 6 9 / 0.65),
+    0 0 26px 6px rgb(255 190 100 / 0.28);
+}
+
+.wish-pill-quiet {
+  background: var(--maroon-950);
+}
+
+.wishes-footed > .reading[data-more] {
+  --fade-below: 4.25rem;
+}
+
+.leaf[data-settle="play"] .leaf-front .wish-pill[data-settle] {
+  animation-delay: 0.5s;
+}
+
+.wish-sheet[open] {
+  animation: wish-sheet-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.wish-sheet::backdrop {
+  background: rgb(8 2 3 / 0.7);
+  animation: backdrop-in 0.35s ease;
+}
+
+/* The board of every wish (see WishBoard.tsx). Its sizes are in em, so
+   they follow the size the words are fitted to, and so does the width of
+   its columns: smaller words, more columns. */
+.wish-board-sheet {
+  background:
+    radial-gradient(
+      ellipse 70% 45% at 50% 0%,
+      rgb(255 196 120 / 0.09),
+      transparent
+    ),
+    var(--maroon-950);
+}
+
+.wish-board-sheet[open] {
+  animation: backdrop-in 0.4s ease;
+}
+
+.wish-board-sheet::backdrop {
+  background: rgb(8 2 3);
+}
+
+/* Three columns even on a small phone. */
+.board-columns {
+  max-width: min(var(--count) * 22em, 90rem);
+  columns: 8.75em var(--count);
+  column-gap: 0.6em;
+  padding-top: 0.6em;
+}
+
+.board-card {
+  position: relative;
+  margin-bottom: 1.1em;
+  padding: 0.95em 0.55em 0.6em;
+  break-inside: avoid;
+  border: 1px solid rgb(176 138 62 / 0.28);
+  border-radius: 2px;
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgb(255 196 120 / 0.1), transparent 70%),
+    rgb(30 6 9 / 0.6);
+}
+
+.board-flame {
+  position: absolute;
+  top: -0.55em;
+  left: 50%;
+  width: 0.75em;
+  height: 1em;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+}
+
+.board-flame svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 0.3em rgb(255 190 100 / 0.8));
+}
+
+/* As the board opens each card waits dark, then its flame catches and its
+   words come up, flaring a moment as they do. */
+.wish-board[data-lit] .board-card {
+  animation: board-light 0.9s ease-out var(--at, 0s) both;
+}
+
+.wish-board[data-lit] .board-flame {
+  animation: wish-flame-catch 0.6s ease-out var(--at, 0s) both;
+}
+
+@keyframes board-light {
+  from {
+    opacity: 0.12;
+  }
+  35% {
+    opacity: 1;
+    border-color: rgb(255 214 150 / 0.75);
+    box-shadow: 0 0 1.2em rgb(255 190 100 / 0.3);
+  }
+}
+
+@keyframes wish-flicker {
+  35% {
+    scale: 0.94 1.05;
+    opacity: 0.9;
+  }
+  70% {
+    scale: 1.04 0.97;
+  }
+  to {
+    scale: 0.97 1.03;
+    opacity: 0.95;
+  }
+}
+
+@keyframes wish-flame-catch {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+  55% {
+    opacity: 1;
+    scale: 1.25;
+  }
+}
+
+@keyframes wish-new {
+  from {
+    border-color: rgb(255 214 150 / 0.9);
+    box-shadow:
+      inset 0 0 0 4px rgb(43 10 13 / 0.5),
+      inset 0 0 0 5px rgb(255 214 150 / 0.35),
+      0 0 30px 2px rgb(255 190 100 / 0.4);
+  }
+}
+
+@keyframes wish-sheet-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wish-flame svg,
+  .wish-sheet[open],
+  .wish-sheet::backdrop,
+  .wish-board-sheet[open],
+  .wish-board[data-lit] .board-card,
+  .wish-board[data-lit] .board-flame {
+    animation: none !important;
+  }
+}
